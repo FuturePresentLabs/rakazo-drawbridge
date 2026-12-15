@@ -176,10 +176,7 @@ pub fn should_respond(group: &Group, msg: &Message, self_key: &str) -> bool {
         OptInPolicy::AddressedOnly => mentioned,
         OptInPolicy::All => {
             // bots talking to bots stay quiet unless addressed
-            if sender_is_bot && !mentioned {
-                return false;
-            }
-            true
+            !(sender_is_bot && !mentioned)
         }
     }
 }
