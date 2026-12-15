@@ -439,7 +439,7 @@ impl Rakazo {
         Ok(me)
     }
     pub async fn current_space(&self) -> Result<CurrentSpace> {
-        let navigation: SpaceNavigation = self.rpc(&["spaces", "list"], Value::Null).await?;
+        let navigation: SpaceNavigation = self.rpc(&["spaces", "list"], json!({})).await?;
         ensure!(
             !navigation.current.name.trim().is_empty(),
             "Rakazo Space name is empty"

@@ -181,9 +181,18 @@ async fn mock(
             "/rpc/bots/list" => ok(
                 json!({"json":[{"id":"agent-a","name":state.bot_name.as_deref().unwrap_or("Ada"),"color":state.avatar_color.as_deref().unwrap_or("#3EC5A8")},{"id":"agent-b","name":"Grace","color":"#9B5CF6"}]}),
             ),
-            "/rpc/spaces/list" => ok(
-                json!({"json":{"current":{"id":"space-a","name":"Personal","bots":[],"groups":[],"externalConversations":[],"botSections":[]},"spaces":[]}}),
-            ),
+            "/rpc/spaces/list" => {
+                if !args.is_object() {
+                    (
+                        StatusCode::BAD_REQUEST,
+                        Json(json!({"error":"expected object"})),
+                    )
+                } else {
+                    ok(
+                        json!({"json":{"current":{"id":"space-a","name":"Personal","bots":[],"groups":[],"externalConversations":[],"botSections":[]},"spaces":[]}}),
+                    )
+                }
+            }
             "/rpc/me" => ok(json!({"json":{"avatarStyle":"organic"}})),
             "/rpc/threads/head" => ok(json!({"json":{
                 "threadId":state.head_thread_id.as_deref().unwrap_or("thread-a"),
@@ -585,6 +594,20 @@ async fn fixture_with(
 fn message(seq: i64, role: &str, text: &str) -> Value {
     json!({"id":format!("message-{seq}"),"seq":seq,"role":role,"createdAt":"2026-10-18T00:16:24.962Z","blocks":[{"kind":"text","text":text}]})
 }
+#[tokio::test]
+async fn space_discovery_sends_an_object_as_required_by_rakazo() {
+    let f = fixture().await;
+    let space = f.runtime.rakazo.current_space().await.unwrap();
+    assert_eq!(space.id, "space-a");
+    let remote = f.remote.lock().unwrap();
+    let (_, input, _) = remote
+        .requests
+        .iter()
+        .find(|(path, _, _)| path == "/rpc/spaces/list")
+        .unwrap();
+    assert_eq!(input["json"], json!({}));
+}
+
 fn event(id: &str, sender: &str) -> Value {
     json!({"event_id":id,"room_id":"!agent-a:beeper.local","sender":sender,"type":"m.room.message","content":{"msgtype":"m.text","body":"Hello Ada"}})
 }
